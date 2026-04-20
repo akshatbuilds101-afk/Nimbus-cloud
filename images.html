@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NimbusVault — Images</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">☁</div><div class="brand-name">Nimbus<span>Vault</span></div></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a class="nav-item" href="dashboard.html"><span class="nav-icon">⊞</span>Dashboard</a>
+      <a class="nav-item" href="files.html"><span class="nav-icon">📁</span>My Files</a>
+      <a class="nav-item active" href="images.html"><span class="nav-icon">🖼️</span>Images</a>
+      <a class="nav-item" href="videos.html"><span class="nav-icon">🎬</span>Videos</a>
+      <a class="nav-item" href="notes.html"><span class="nav-icon">📝</span>Notes</a>
+      <div class="nav-section-label">Library</div>
+      <a class="nav-item" href="recents.html"><span class="nav-icon">🕐</span>Recents</a>
+      <a class="nav-item" href="shared.html"><span class="nav-icon">🔗</span>Shared</a>
+      <a class="nav-item" href="trash.html"><span class="nav-icon">🗑️</span>Trash</a>
+      <div class="nav-section-label">Account</div>
+      <a class="nav-item" href="settings.html"><span class="nav-icon">⚙️</span>Settings</a>
+    </nav>
+    <div class="sidebar-storage">
+      <div class="storage-label"><span>Storage</span><span id="storageUsedLabel">— of 8 GB</span></div>
+      <div class="storage-bar"><div class="storage-fill" id="storageFill" style="width:0%"></div></div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+        <div class="topbar-title">🖼️ Images</div>
+      </div>
+      <div class="topbar-right">
+        <button class="view-toggle" id="viewToggleBtn" onclick="toggleView()" title="Toggle view">⊟</button>
+        <button class="btn-primary btn-sm" onclick="document.getElementById('imageInput').click()">+ Upload Image</button>
+        <button class="btn-ghost btn-sm" onclick="logout()">Sign out</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('imageInput').click()">
+        <span class="drop-icon">🏞️</span>
+        <p><strong>Click to upload</strong> or drag & drop images</p>
+        <p class="drop-sub">JPG, PNG, GIF, WebP · via Cloudinary CDN</p>
+        <input type="file" id="imageInput" accept="image/*" multiple onchange="handleImageInputChange(this.files)">
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">Uploading to Cloudinary…</div>
+      </div>
+
+      <div class="sort-bar">
+        <div id="imgCountLabel" class="count-label">Gallery</div>
+        <div class="search-bar-inline">
+          <span>🔍</span>
+          <input type="search" id="imgSearch" placeholder="Search images…" oninput="filterImages()">
+        </div>
+      </div>
+
+      <div id="gallery" class="gallery-grid"></div>
+    </main>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="close-btn" onclick="closeLightbox()">✕</button>
+  <div class="lightbox-nav">
+    <button class="lb-prev" onclick="event.stopPropagation();lightboxNav(-1)">‹</button>
+    <div class="lightbox-img-wrap">
+      <img id="lightboxImg" src="" alt="">
+    </div>
+    <button class="lb-next" onclick="event.stopPropagation();lightboxNav(1)">›</button>
+  </div>
+  <div class="lightbox-actions" onclick="event.stopPropagation()">
+    <button class="lb-action" onclick="copyImageLink()">🔗 Copy Link</button>
+    <button class="lb-action" onclick="downloadImage()">⬇ Download</button>
+    <button class="lb-action danger" onclick="confirmDeleteCurrentImage()">🗑 Delete</button>
+  </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal">
+    <h3>Share Image</h3>
+    <p>Anyone with this link can view this image</p>
+    <div class="share-link-box">
+      <input type="text" id="shareLinkInput" readonly>
+      <button class="btn-primary btn-sm" onclick="copyShareLink()">Copy</button>
+    </div>
+    <div class="share-options">
+      <button class="share-opt" onclick="openShareLink()">↗ Open in tab</button>
+      <button class="share-opt" onclick="shareViaWhatsApp()">📱 WhatsApp</button>
+    </div>
+    <div class="modal-btns"><button class="btn-ghost" onclick="closeModal('shareModal')">Done</button></div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <h3>Delete Image?</h3>
+    <p>This image will be permanently removed.</p>
+    <div class="modal-btns">
+      <button class="btn-ghost" onclick="closeModal('confirmModal')">Cancel</button>
+      <button class="btn-danger" id="confirmOkBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+let lightboxIndex = 0;
+let allImagesData = [];
+
+window.onload = async () => {
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) { window.location.href = 'login.html'; return; }
+  loadStorageInfo(user.id);
+  loadImages();
+  const dz = document.getElementById('dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('drag-over');
+    handleImageInputChange(e.dataTransfer.files);
+  });
+};
+
+function handleImageInputChange(files) {
+  Array.from(files).forEach(f => uploadImage(f));
+}
+function openLightbox(url, index) {
+  lightboxIndex = index;
+  document.getElementById('lightboxImg').src = url;
+  document.getElementById('lightbox').classList.add('open');
+  window._currentLightboxUrl = url;
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+function lightboxNav(dir) {
+  lightboxIndex = (lightboxIndex + dir + allImagesData.length) % allImagesData.length;
+  const img = allImagesData[lightboxIndex];
+  document.getElementById('lightboxImg').src = img.url;
+  window._currentLightboxUrl = img.url;
+}
+function copyImageLink() {
+  navigator.clipboard.writeText(window._currentLightboxUrl).then(() => toast('Link copied!', 'success'));
+}
+function downloadImage() {
+  const a = document.createElement('a');
+  a.href = window._currentLightboxUrl;
+  a.download = 'image';
+  a.click();
+}
+function confirmDeleteCurrentImage() {
+  closeLightbox();
+  const img = allImagesData[lightboxIndex];
+  if (img) openModal('Delete this image? This cannot be undone.', () => deleteImage(img.id), 'confirmModal');
+}
+function filterImages() {
+  const q = document.getElementById('imgSearch').value.toLowerCase();
+  document.querySelectorAll('.gallery-item').forEach(el => {
+    el.style.display = el.dataset.name && el.dataset.name.includes(q) ? '' : '';
+  });
+}
+function setAllImagesData(data) { allImagesData = data; }
+</script>
+</body>
+</html>

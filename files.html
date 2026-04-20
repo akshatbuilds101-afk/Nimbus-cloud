@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NimbusVault — Files</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">☁</div>
+      <div class="brand-name">Nimbus<span>Vault</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a class="nav-item" href="dashboard.html"><span class="nav-icon">⊞</span>Dashboard</a>
+      <a class="nav-item active" href="files.html"><span class="nav-icon">📁</span>My Files</a>
+      <a class="nav-item" href="images.html"><span class="nav-icon">🖼️</span>Images</a>
+      <a class="nav-item" href="videos.html"><span class="nav-icon">🎬</span>Videos</a>
+      <a class="nav-item" href="notes.html"><span class="nav-icon">📝</span>Notes</a>
+      <div class="nav-section-label">Library</div>
+      <a class="nav-item" href="recents.html"><span class="nav-icon">🕐</span>Recents</a>
+      <a class="nav-item" href="shared.html"><span class="nav-icon">🔗</span>Shared</a>
+      <a class="nav-item" href="trash.html"><span class="nav-icon">🗑️</span>Trash</a>
+      <div class="nav-section-label">Account</div>
+      <a class="nav-item" href="settings.html"><span class="nav-icon">⚙️</span>Settings</a>
+    </nav>
+    <div class="sidebar-storage">
+      <div class="storage-label"><span>Storage</span><span id="storageUsedLabel">— of 8 GB</span></div>
+      <div class="storage-bar"><div class="storage-fill" id="storageFill" style="width:0%"></div></div>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+        <div class="breadcrumb" id="breadcrumb">
+          <span class="bc-item bc-root" onclick="navigateToFolder('')">📁 My Files</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="view-toggle" id="viewToggleBtn" onclick="toggleView()" title="Toggle view">⊟</button>
+        <button class="btn-primary btn-sm" onclick="document.getElementById('fileInput').click()">+ Upload</button>
+        <button class="btn-ghost btn-sm" onclick="logout()">Sign out</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Folder bar -->
+      <div class="folder-toolbar">
+        <div class="folder-path">
+          <input type="text" id="folderInput" placeholder="New folder name…" class="folder-input">
+          <button class="btn-ghost btn-sm" onclick="createFolder()">+ New Folder</button>
+        </div>
+        <div class="search-bar-inline">
+          <span>🔍</span>
+          <input type="search" id="fileSearch" placeholder="Search files…" oninput="filterFiles()">
+        </div>
+      </div>
+
+      <!-- Dropzone -->
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <span class="drop-icon">☁</span>
+        <p><strong>Click to upload</strong> or drag & drop files here</p>
+        <p class="drop-sub">Any file type · Max 50 MB</p>
+        <input type="file" id="fileInput" multiple onchange="handleFileInputChange(this.files)">
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">Uploading…</div>
+      </div>
+
+      <!-- Sort bar -->
+      <div class="sort-bar">
+        <div id="fileCountLabel" class="count-label">Files</div>
+        <div class="sort-controls">
+          <select id="sortSelect" onchange="sortFiles()" class="sort-select">
+            <option value="date-desc">Newest first</option>
+            <option value="date-asc">Oldest first</option>
+            <option value="name-asc">Name A–Z</option>
+            <option value="name-desc">Name Z–A</option>
+            <option value="size-desc">Largest first</option>
+            <option value="size-asc">Smallest first</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Folders row -->
+      <div id="foldersList" class="folders-row"></div>
+
+      <!-- File list/grid -->
+      <div id="fileContainer" class="file-list-view">
+        <div id="fileList"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal">
+    <h3>Share File</h3>
+    <p>Anyone with this link can view the file</p>
+    <div class="share-link-box">
+      <input type="text" id="shareLinkInput" readonly>
+      <button class="btn-primary btn-sm" onclick="copyShareLink()">Copy</button>
+    </div>
+    <div class="share-options">
+      <button class="share-opt" onclick="openShareLink()">↗ Open in new tab</button>
+      <button class="share-opt" onclick="shareViaWhatsApp()">📱 Share via WhatsApp</button>
+    </div>
+    <div class="modal-btns"><button class="btn-ghost" onclick="closeModal('shareModal')">Done</button></div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal">
+    <h3>Move to Trash?</h3>
+    <p id="confirmMsg">This file will be moved to trash.</p>
+    <div class="modal-btns">
+      <button class="btn-ghost" onclick="closeModal('confirmModal')">Cancel</button>
+      <button class="btn-danger" id="confirmOkBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+window.onload = async () => {
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (!user) { window.location.href = 'login.html'; return; }
+  loadStorageInfo(user.id);
+  listFiles();
+  const dz = document.getElementById('dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('drag-over');
+    const files = e.dataTransfer.files;
+    if (files.length) handleFileInputChange(files);
+  });
+};
+function handleFileInputChange(files) {
+  Array.from(files).forEach(f => uploadFile(f));
+}
+</script>
+</body>
+</html>
